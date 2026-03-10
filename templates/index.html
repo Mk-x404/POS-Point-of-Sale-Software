@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanical Parts POS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <!-- Login Overlay -->
+    <div id="login-overlay">
+        <div class="login-card">
+            <div class="text-center mb-4">
+                <i class="fas fa-tools fa-3x text-primary mb-3"></i>
+                <h4 class="fw-bold">Unix.Co POS</h4>
+                <p class="text-muted small">Please sign in to continue</p>
+            </div>
+            <form id="login-form">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="login-username" class="form-control" required placeholder="admin / cashier">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="login-password" class="form-control" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">LOGIN</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-tools me-2 text-primary"></i> Unix.Co
+                <span style="font-size:0.6rem;opacity:0.6;font-weight:400;margin-left:8px;letter-spacing:0.5px;color:#eee;">by Muhib Khan</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="POS.showSection('billing')">
+                            <i class="fas fa-receipt me-1"></i>Billing
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="POS.showSection('products')">
+                            <i class="fas fa-box me-1"></i>Products
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="POS.showSection('categories')">
+                            <i class="fas fa-tags me-1"></i>Categories
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="POS.showSection('sales')">
+                            <i class="fas fa-history me-1"></i>Sales
+                        </a>
+                    </li>
+                    <li class="nav-item admin-only d-none">
+                        <a class="nav-link" href="#" onclick="POS.showSection('dashboard')">
+                            <i class="fas fa-chart-pie me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item ms-lg-3">
+                        <button class="btn btn-link nav-link px-2" onclick="POS.toggleTheme()" title="Toggle Dark/Light">
+                            <i class="fas fa-moon" id="theme-icon"></i>
+                        </button>
+                    </li>
+                    <li class="nav-item dropdown ms-lg-2">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i><span id="current-user-name">User</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end bg-dark border-0 shadow-lg">
+                            <li><a class="dropdown-item text-white small" href="#" onclick="POS.logout()">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container-fluid py-4">
+
+        <!-- BILLING SECTION -->
+        <div id="section-billing" class="view-section">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="fas fa-search text-muted"></i>
+                                </span>
+                                <input type="text" id="product-search" class="form-control border-start-0 ps-0"
+                                    placeholder="Search by name, brand, model... (F2: Checkout, F3: Confirm)">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="product-grid" class="row row-cols-1 row-cols-md-3 g-3"></div>
+                </div>
+                <div class="col-lg-4">
+                    <div id="cart-panel" class="card">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0 fw-bold"><i class="fas fa-shopping-cart me-2"></i>Cart</h5>
+                        </div>
+                        <div id="cart-items-container" class="card-body p-0" style="max-height:400px;overflow-y:auto;">
+                        </div>
+                        <div class="card-footer bg-white border-top-0 pt-0">
+                            <hr class="mt-0">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Subtotal</span>
+                                <span id="cart-subtotal" class="fw-bold">PKR 0</span>
+                            </div>
+                            <button onclick="POS.openCheckoutModal()" class="btn btn-primary w-100 py-3 fw-bold">
+                                Checkout (F2) <i class="fas fa-arrow-right ms-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRODUCTS SECTION -->
+        <div id="section-products" class="view-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h4 class="fw-bold mb-0">Product Management</h4>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-outline-success btn-sm" onclick="POS.showImportModal()">
+                        <i class="fas fa-file-import me-1"></i>Import CSV
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="POS.exportCSV()">
+                        <i class="fas fa-file-csv me-1"></i>Export CSV
+                    </button>
+
+                    <button class="btn btn-primary btn-sm" onclick="POS.openProductModal()">
+                        <i class="fas fa-plus me-1"></i>Add Product
+                    </button>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body py-2">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                            <input type="text" id="prod-search" class="form-control form-control-sm"
+                                placeholder="Search name, brand, model...">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="prod-cat-filter" class="form-select form-select-sm">
+                                <option value="">All Categories</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="prod-sort" class="form-select form-select-sm">
+                                <option value="name">Sort: Name</option>
+                                <option value="quantity">Sort: Stock</option>
+                                <option value="sell_price">Sort: Price</option>
+                                <option value="brand">Sort: Brand</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <span id="prod-count" class="badge bg-secondary"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 table-sm">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Brand</th>
+                                <th>Model</th>
+                                <th>Category</th>
+                                <th class="text-end">Buy</th>
+                                <th class="text-end">Sell</th>
+                                <th class="text-center">Stock</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <nav class="mt-3">
+                <ul id="prod-pagination" class="pagination pagination-sm justify-content-center"></ul>
+            </nav>
+        </div>
+
+        <!-- CATEGORIES SECTION -->
+        <div id="section-categories" class="view-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold">Category Management</h4>
+                <div class="input-group" style="max-width:350px;">
+                    <input type="text" id="new-cat-name" class="form-control form-control-sm"
+                        placeholder="New category name...">
+                    <button class="btn btn-primary btn-sm" onclick="POS.addCategory()"><i
+                            class="fas fa-plus me-1"></i>Add</button>
+                </div>
+            </div>
+            <div class="row g-3" id="categories-grid"></div>
+        </div>
+
+        <!-- SALES SECTION -->
+        <div id="section-sales" class="view-section d-none">
+            <h4 class="fw-bold mb-4">Sales History</h4>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD SECTION -->
+        <div id="section-dashboard" class="view-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold mb-0">Dashboard</h4>
+                <button class="btn btn-outline-warning btn-sm" onclick="POS.resetDashboard()">
+                    <i class="fas fa-redo me-1"></i>Reset Metrics
+                </button>
+            </div>
+            <div class="row g-4" id="stats-grid"></div>
+            <div class="row g-4 mt-2">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-white py-3 fw-bold">Top Products (Today)</div>
+                        <div class="card-body" id="top-products-list"></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-white py-3 fw-bold">Low Stock Alerts</div>
+                        <div class="card-body" id="low-stock-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CHECKOUT MODAL -->
+    <div class="modal fade" id="checkoutModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Finalize Sale</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Customer Name</label>
+                        <input type="text" id="customer-name" class="form-control" placeholder="Walking Customer">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Discount %</label>
+                        <input type="number" id="discount-percent" class="form-control" value="0" min="0" max="100"
+                            step="1">
+                    </div>
+                    <div class="p-3 bg-light rounded mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Subtotal</span><span id="finish-subtotal" class="fw-bold">PKR 0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Discount</span><span id="finish-discount" class="fw-bold text-danger">-PKR 0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Total</span><span id="finish-total" class="fw-bold text-primary fs-5">PKR 0</span>
+                        </div>
+                    </div>
+                    <div class="text-center text-muted small">
+                        <kbd>F2</kbd> Open Checkout &nbsp;|&nbsp; <kbd>F3</kbd> Confirm Sale
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button id="process-checkout-btn" class="btn btn-primary w-100 py-3 fw-bold"
+                        onclick="POS.processCheckout()">
+                        Confirm Sale (F3)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT MODAL -->
+    <div class="modal fade" id="productModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="productModalTitle">Add Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="product-form">
+                        <input type="hidden" id="p-id">
+                        <div class="row mb-3">
+                            <div class="col-8"><label class="form-label">Name</label><input type="text" id="p-name"
+                                    class="form-control" required></div>
+                            <div class="col-4"><label class="form-label">Barcode</label><input type="text"
+                                    id="p-barcode" class="form-control" required></div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-4"><label class="form-label">Brand</label><input type="text" id="p-brand"
+                                    class="form-control"></div>
+                            <div class="col-4"><label class="form-label">Model #</label><input type="text" id="p-model"
+                                    class="form-control"></div>
+                            <div class="col-4"><label class="form-label">Category</label><select id="p-category"
+                                    class="form-select"></select></div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col"><label class="form-label">Buy Price</label><input type="number" id="p-buy"
+                                    class="form-control" value="0"></div>
+                            <div class="col"><label class="form-label">Sell Price</label><input type="number"
+                                    id="p-sell" class="form-control" value="0"></div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col"><label class="form-label">Quantity</label><input type="number" id="p-qty"
+                                    class="form-control" value="0"></div>
+                            <div class="col"><label class="form-label">Low Stock Alert</label><input type="number"
+                                    id="p-alert" class="form-control" value="5"></div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-primary w-100 py-3 fw-bold" onclick="POS.saveProduct()">SAVE PRODUCT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORT CSV MODAL -->
+    <div class="modal fade" id="importModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-file-import me-2"></i>Import Products from CSV</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small mb-3">
+                        <strong>Required:</strong> Name, Category, Buy Price, Sell Price, Quantity<br>
+                        <strong>Optional:</strong> Brand, Model Number, Barcode
+                    </div>
+                    <input type="file" id="csv-file-input" class="form-control mb-3" accept=".csv">
+                    <div id="import-result" class="d-none"></div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button id="import-btn" class="btn btn-success w-100 py-2 fw-bold" onclick="POS.importCSV()">
+                        <i class="fas fa-upload me-2"></i>IMPORT
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECEIPT MODAL (Premium Neon Theme) -->
+    <div class="modal fade" id="receiptModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content border-0">
+                <div id="receipt-modal-body" class="modal-body p-0">
+                    <div id="receipt-printable" style="padding:1.5rem;">
+                        <!-- Store Header -->
+                        <div class="text-center mb-3">
+                            <div
+                                style="font-family:Poppins,sans-serif;font-size:1.1rem;font-weight:700;color:var(--neon);letter-spacing:1px;">
+                                AL-NOOR MECHANICAL
+                            </div>
+                            <div style="font-size:0.7rem;color:#777;margin-top:2px;" id="r-datetime"></div>
+                        </div>
+                        <!-- Invoice Info -->
+                        <div
+                            style="display:flex;justify-content:space-between;font-size:0.78rem;padding:0.5rem 0.6rem;background:rgba(var(--neon-rgb),0.05);border:1px solid rgba(var(--neon-rgb),0.12);border-radius:6px;margin-bottom:0.75rem;">
+                            <span>Invoice <strong style="color:var(--neon);">#<span id="r-id"></span></strong></span>
+                            <span id="r-customer" style="color:#aaa;"></span>
+                        </div>
+                        <!-- Items -->
+                        <div id="receipt-items" style="font-size:0.8rem;"></div>
+                        <!-- Totals -->
+                        <div style="border-top:1px dashed rgba(238,238,238,0.1);margin-top:0.5rem;padding-top:0.5rem;">
+                            <div id="receipt-totals"></div>
+                        </div>
+                        <!-- Footer -->
+                        <div class="text-center"
+                            style="margin-top:0.75rem;padding-top:0.5rem;border-top:1px dashed rgba(238,238,238,0.1);font-size:0.72rem;color:#777;">
+                            Thank you for your purchase!
+                        </div>
+                    </div>
+                    <div class="px-3 pb-3 no-print" style="display:flex;gap:0.5rem;">
+                        <button class="btn btn-primary btn-sm flex-fill" onclick="POS.printReceipt()">
+                            <i class="fas fa-print me-1"></i>PRINT
+                        </button>
+                        <button class="btn btn-light btn-sm flex-fill" data-bs-dismiss="modal">CLOSE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
