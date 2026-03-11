@@ -1,4 +1,4 @@
-# Al-Noor Mechanical Parts - POS System (SPA)
+# Unix.Co - POS System
 
 A robust, high-performance Single Page Application (SPA) for retail Point of Sale, built with Flask and Vanilla JavaScript.
 
@@ -33,4 +33,4 @@ A robust, high-performance Single Page Application (SPA) for retail Point of Sal
 5.  Access at `http://localhost:5000`
 
 ## Author
-Senior Full-Stack Engineer (Audit & Overhaul)
+Muhib Khan: Vibe Coder and Developer (Audit & Overhaul)
